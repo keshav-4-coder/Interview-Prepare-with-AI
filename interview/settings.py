@@ -49,7 +49,7 @@ if render_host := os.getenv('RENDER_EXTERNAL_HOSTNAME'):
 
 GEMINI_API_KEY = secret('GEMINI_API_KEY', also='apikey')
 # The free plan counts each model separately, so the next one takes over when one runs out for the day
-GEMINI_MODELS = [m.strip() for m in (os.getenv('GEMINI_MODELS') or 'gemini-3.8-flash,gemini-3.1-flash-lite').split(',')]
+GEMINI_MODELS = [m.strip() for m in (os.getenv('GEMINI_MODELS') or 'gemini-3.1-flash-lite,gemini-3.8-flash').split(',')]
 
 INSTALLED_APPS = [
     'django.contrib.admin',

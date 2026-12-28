@@ -46,7 +46,7 @@ def _ask(parts, schema):
         raise InterviewerError('The AI interviewer is not set up yet. The site owner needs to add an API key.')
     client = genai.Client(
         api_key=settings.GEMINI_API_KEY,
-        http_options=types.HttpOptions(timeout=60_000, retry_options=types.HttpRetryOptions(attempts=2)),
+        http_options=types.HttpOptions(timeout=40_000, retry_options=types.HttpRetryOptions(attempts=1)),
     )
     config = types.GenerateContentConfig(
         system_instruction=STYLE, response_mime_type='application/json', response_schema=schema,
