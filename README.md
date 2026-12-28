@@ -87,6 +87,6 @@ templates/  tests/
 - An answer can be up to four minutes long
 - There is no password reset yet
 
-## Team
+## Who runs it
 
-Keshav Thapa and Aashish Shrestha (front end), Kishan Chaudhary and Anil Bohara (backend)
+[Keshav Thapa](https://github.com/keshav-4-coder). It began as a university group project of four, where he worked on the front end. He updates and runs it now.

@@ -13,8 +13,11 @@ def env_list(name):
     return [item.strip() for item in os.getenv(name, '').split(',') if item.strip()]
 
 
-def secret(name, folder=Path('/etc/secrets')):
-    """An environment variable, or one of Render's secret files: a file named after it, or one that holds NAME=value."""
+def secret(name, folder=Path('/etc/secrets'), also=None):
+    """An environment variable, or one of Render's secret files: a file named after it, or one that holds NAME=value.
+
+    also is another file name to accept, whatever its capitals, spaces or ending.
+    """
     if value := os.getenv(name, '').strip():
         return value
     for file in sorted(f for f in folder.glob('*') if f.is_file()):
@@ -23,7 +26,8 @@ def secret(name, folder=Path('/etc/secrets')):
             key, equals, value = line.partition('=')
             if equals and key.strip() == name:
                 return value.strip().strip('"\'')
-        if name.split('_')[0] in file.name.upper() and text and len(text.split()) == 1:
+        plain = ''.join(c for c in file.stem.lower() if c.isalpha())
+        if (name.split('_')[0] in file.name.upper() or plain == also) and text and len(text.split()) == 1:
             return text
     return ''
 
@@ -43,7 +47,7 @@ if render_host := os.getenv('RENDER_EXTERNAL_HOSTNAME'):
     ALLOWED_HOSTS.append(render_host)
     CSRF_TRUSTED_ORIGINS.append(f'https://{render_host}')
 
-GEMINI_API_KEY = secret('GEMINI_API_KEY')
+GEMINI_API_KEY = secret('GEMINI_API_KEY', also='apikey')
 # The free plan counts each model separately, so the next one takes over when one runs out for the day
 GEMINI_MODELS = [m.strip() for m in (os.getenv('GEMINI_MODELS') or 'gemini-3.8-flash,gemini-3.1-flash-lite').split(',')]
 

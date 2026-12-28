@@ -28,6 +28,12 @@ class SecretTests(SimpleTestCase):
         with patch.dict(os.environ, {'GEMINI_API_KEY': 'set'}):
             self.assertEqual(secret('GEMINI_API_KEY'), 'set')
 
+    def test_accepts_one_other_name(self):
+        with TemporaryDirectory() as folder, patch.dict(os.environ, {'GEMINI_API_KEY': ''}):
+            (Path(folder) / 'Api key.txt').write_text('abc')
+            self.assertEqual(secret('GEMINI_API_KEY', Path(folder)), '')
+            self.assertEqual(secret('GEMINI_API_KEY', Path(folder), also='apikey'), 'abc')
+
     def test_check_never_prints_a_key(self):
         out = StringIO()
         with patch.dict(os.environ, {'AIza' + 'x' * 35 + 'KEY': 'y'}), override_settings(GEMINI_API_KEY='AIzaSECRET', DEBUG=False), \

@@ -86,7 +86,6 @@ meter::-moz-meter-bar { background: var(--ink); }
 .after { display: flex; flex-wrap: wrap; gap: 14px; padding-top: 32px; }
 .plainlist { display: grid; gap: 20px 48px; }
 .plainlist dt { font-weight: 700; font-size: 1.15rem; }
-.photo { width: min(100%, 720px); }
 
 /* Forms */
 form { display: grid; gap: 20px; }

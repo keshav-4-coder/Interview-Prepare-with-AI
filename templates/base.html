@@ -26,7 +26,7 @@
     {% for message in messages %}<p class="notice {{ message.tags }}" role="status">{{ message }}</p>{% endfor %}
     {% block content %}{% endblock %}
   </main>
-  <footer><p>A student project from Kathmandu. <a href="{% url 'about' %}">Meet the team</a></p></footer>
+  <footer><p>Updated and run by Keshav Thapa, Kathmandu. <a href="{% url 'about' %}">About this site</a></p></footer>
   {% block scripts %}{% endblock %}
 </body>
 </html>
