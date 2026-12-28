@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Create an account | InterviewAI{% endblock %}
+{% block content %}
+<section class="sheet narrow">
+  <h1>Create your account</h1>
+  <form method="post">
+    {% csrf_token %}{% include '_fields.html' %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="button">Create account</button>
+  </form>
+  {% if google_sign_in %}<a class="button ghost" href="{% url 'social:begin' 'google-oauth2' %}">Sign up with Google</a>{% endif %}
+  <p>Already have an account? <a href="{% url 'login' %}">Sign in</a></p>
+</section>
+{% endblock %}

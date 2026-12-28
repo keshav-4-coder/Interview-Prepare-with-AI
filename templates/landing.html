@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block title %}InterviewAI | Practise out loud, then read the notes{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>Hear yourself before they do.</h1>
+  <p class="lead">Answer real interview questions out loud. Then read what you said, with an interviewer’s notes in the margin.</p>
+  <a class="button" href="{% url 'setup' %}">Start an interview</a>
+</section>
+
+<section class="sheet" aria-label="Example of a marked answer">
+  <article class="qa">
+    <h2>Tell me about a time a project went wrong.</h2>
+    <div class="marked">
+      <blockquote>“So, in our second year we built a library system, and <mark>two days before the deadline the database got corrupted</mark>. It was quite stressful, and basically everyone was a bit lost. I split the work, restored what we had from Git, and we rebuilt the rest overnight.”</blockquote>
+      <aside>
+        <h3>What worked</h3>
+        <p>You name an exact moment and what was at stake.</p>
+        <h3>Change this</h3>
+        <p>Finish with the result. Did you hand it in? What do you do differently now?</p>
+      </aside>
+    </div>
+  </article>
+  <p class="note">An example, written by the team.</p>
+</section>
+
+<section class="page">
+  <h2>What you get</h2>
+  <dl class="plainlist">
+    <div><dt>Questions for the job you want</dt><dd>Tell it the role, your level and the topics. Add your CV and it asks about that too.</dd></div>
+    <div><dt>Speak or type</dt><dd>Record your answer on your phone or laptop. Typing works when you’re on the bus.</dd></div>
+    <div><dt>Marks you can act on</dt><dd>Every answer is marked for relevance, examples and clarity, with one thing to change.</dd></div>
+    <div><dt>Fresh questions each time</dt><dd>It remembers what you’ve practised and asks something new.</dd></div>
+  </dl>
+</section>
+{% endblock %}

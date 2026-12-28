@@ -1,0 +1,9 @@
+{% for error in form.non_field_errors %}<p class="problem" role="alert">{{ error }}</p>{% endfor %}
+{% for field in form %}
+  <div class="field">
+    <label for="{{ field.id_for_label }}">{{ field.label }}{% if not field.field.required %} <span>(optional)</span>{% endif %}</label>
+    {{ field }}
+    {% if field.errors %}<p class="note bad">{{ field.errors.0 }}</p>
+    {% elif field.help_text %}<p class="note">{{ field.help_text }}</p>{% endif %}
+  </div>
+{% endfor %}

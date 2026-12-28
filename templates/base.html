@@ -1,0 +1,32 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}InterviewAI{% endblock %}</title>
+  <meta name="description" content="Practise a job interview out loud, then read the transcript with an interviewer’s notes in the margin.">
+  <link rel="icon" type="image/svg+xml" href="{% static 'images/mark.svg' %}">
+  <link rel="stylesheet" href="{% static 'css/site.css' %}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <header class="top">
+    <a class="brand" href="{% url 'landing' %}"><img src="{% static 'images/mark.svg' %}" alt="" width="28" height="28">InterviewAI</a>
+    <nav aria-label="Main">
+      {% if user.is_authenticated %}
+        <a href="{% url 'setup' %}">New interview</a>
+        <a href="{% url 'history' %}">My interviews</a>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="plain">Sign out</button></form>
+      {% else %}
+        <a href="{% url 'about' %}">About</a>
+        <a href="{% url 'login' %}">Sign in</a>
+      {% endif %}
+    </nav>
+  </header>
+  <main>
+    {% for message in messages %}<p class="notice {{ message.tags }}" role="status">{{ message }}</p>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer><p>A student project from Kathmandu. <a href="{% url 'about' %}">Meet the team</a></p></footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

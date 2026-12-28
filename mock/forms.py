@@ -1,92 +1,83 @@
 from django import forms
-from django.contrib.auth.models import User
-from django.core.exceptions import ValidationError
-from .models import UserProfile
-import re
+from django.contrib.auth import get_user_model
+from django.contrib.auth.forms import AuthenticationForm
+from django.contrib.auth.password_validation import validate_password
 
-# for email domain validation
-import dns.resolver
+from .models import Interview
+
+User = get_user_model()
+CV_LIMIT = 3 * 1024 * 1024
 
 
-
-
-class SignupForm(forms.Form):
-    full_name = forms.CharField(
-        max_length=255,
-        required=True,
-        widget=forms.TextInput(attrs={
-            'placeholder': 'John Doe',
-            'class': 'input-with-icon',
-        }),
-    )
-    email = forms.EmailField(
-        required=True,
-        widget=forms.EmailInput(attrs={
-            'placeholder': 'you@example.com',
-            'class': 'input-with-icon',
-        })
-    )
+class SignUpForm(forms.ModelForm):
+    first_name = forms.CharField(label='First name', max_length=150)
+    email = forms.EmailField(label='Email')
     password = forms.CharField(
-        widget=forms.PasswordInput(attrs={
-            'placeholder': '••••••••',
-            'class': 'input-with-icon'
-        }),
-        required=True
-    )
-    agree_to_terms = forms.BooleanField(
-        required=True,
-        error_messages={'required': 'You must agree to the Terms of Service and Privacy Policy.'}
+        label='Password', help_text='At least 8 characters',
+        widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}),
     )
 
-    def clean_full_name(self):
-        full_name = self.cleaned_data.get('full_name').strip()
-        if len(full_name) < 2:
-            raise ValidationError("Full name must be at least 2 characters.")
-        return full_name
+    class Meta:
+        model = User
+        fields = ['first_name', 'email']
 
     def clean_email(self):
-        email = self.cleaned_data.get('email').strip()
+        email = self.cleaned_data['email'].lower()
         if User.objects.filter(email__iexact=email).exists():
-            raise ValidationError("This email has already been used. Please use a different email or log in.")
-        try:
-            domain = email.split('@')[1]
-            dns.resolver.resolve(domain, 'MX')
-        except (dns.resolver.NXDOMAIN, dns.resolver.NoAnswer, dns.resolver.NoNameservers):
-            raise ValidationError("This email domain does not exist. Please use a valid email address.")
-        except Exception:
-            raise ValidationError("Unable to verify email domain. Please try again later.")
+            raise forms.ValidationError('There is already an account with this email. Sign in instead.')
         return email
 
-    def clean_password(self):
+    def _post_clean(self):
+        super()._post_clean()
         password = self.cleaned_data.get('password')
-        if len(password) < 8:
-            raise ValidationError("Password must be at least 8 characters long.")
-        if not re.search(r'[A-Z]', password):
-            raise ValidationError("Password must contain at least one uppercase letter.")
-        if not re.search(r'[0-9]', password):
-            raise ValidationError("Password must contain at least one number.")
-        if not re.search(r'[^A-Za-z0-9]', password):
-            raise ValidationError("Password must contain at least one special character.")
-        return password
-    
+        if password:
+            try:
+                validate_password(password, self.instance)
+            except forms.ValidationError as error:
+                self.add_error('password', error)
 
-class LoginForm(forms.Form):
-    email = forms.EmailField(
-        required=True,
-        widget=forms.EmailInput(attrs={'placeholder': 'you@example.com', 'class': 'input-with-icon'})
-    )
-    password = forms.CharField(
-        required=True,
-        widget=forms.PasswordInput(attrs={'placeholder': '••••••••', 'class': 'input-with-icon'})
-    )
-    remember_me = forms.BooleanField(
-        required=False,
-        widget=forms.CheckboxInput()
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        user.username = user.email
+        user.set_password(self.cleaned_data['password'])
+        if commit:
+            user.save()
+        return user
+
+
+class SignInForm(AuthenticationForm):
+    username = forms.EmailField(label='Email', widget=forms.EmailInput(attrs={'autocomplete': 'email', 'autofocus': True}))
+    error_messages = {
+        'invalid_login': 'That email and password don’t match an account.',
+        'inactive': 'This account is turned off.',
+    }
+
+    def clean_username(self):
+        account = User.objects.filter(email__iexact=self.cleaned_data['username']).first()
+        return account.username if account else self.cleaned_data['username'].lower()
+
+
+class InterviewForm(forms.ModelForm):
+    cv = forms.FileField(
+        label='Your CV', required=False, help_text='A PDF up to 3 MB. It’s read once and never saved.',
+        widget=forms.ClearableFileInput(attrs={'accept': 'application/pdf'}),
     )
 
-    def clean_email(self):
-        email = self.cleaned_data.get('email').strip()
-        if not User.objects.filter(email__iexact=email).exists():
-            raise ValidationError("This email does not exist. Please sign up or use a different email.")
-        return email
-    
+    class Meta:
+        model = Interview
+        fields = ['role', 'level', 'kind', 'length', 'company', 'focus']
+        widgets = {
+            'role': forms.TextInput(attrs={'placeholder': 'Backend developer intern', 'autofocus': True}),
+            'focus': forms.TextInput(attrs={'placeholder': 'Django, SQL, working in a team'}),
+        }
+
+    def clean_cv(self):
+        cv = self.cleaned_data.get('cv')
+        if not cv:
+            return None
+        if cv.size > CV_LIMIT:
+            raise forms.ValidationError('That file is over 3 MB. Save a smaller PDF and try again.')
+        data = cv.read()
+        if not data.startswith(b'%PDF'):
+            raise forms.ValidationError('Choose a PDF file.')
+        return data

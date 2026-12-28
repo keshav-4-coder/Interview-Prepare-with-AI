@@ -1,30 +1,21 @@
+from django.contrib.auth import views as auth
 from django.urls import path
+
 from . import views
-# to serve media files during development in profile_views
-from django.conf.urls.static import static
-from django.conf import settings
-from django.urls import include  # Added for social authentication
+from .forms import SignInForm
 
 urlpatterns = [
-    path('', views.landing, name='landing'),  # Root URL maps to landing
-    path('landing/', views.landing, name='landing'),  # Explicit /landing/ URL
-    path('faq/', views.faq, name='faq'),
-    path('interview_start/', views.interview_start, name='interview_start'),
-    path('interview_form/', views.interview_form, name='interview_form'),
-    path('feedback/', views.feedback, name='feedback'),
-    path('contact/', views.contact, name='contact'),
-    path('guide/', views.guide, name='guide'),
-    path('pricing/', views.pricing, name='pricing'),
-    path('privacy/', views.privacy, name='privacy'),
-    path('signup/', views.signup_view, name='signup'),
-    path('login/', views.login_view, name='login'),
-    path('logout/', views.logout_view, name='logout'),
-    path('terms/', views.terms, name='terms'),
-    path('testimonials/', views.testimonials, name='testimonials'),
+    path('', views.landing, name='landing'),
     path('about/', views.about, name='about'),
-    path('blog/', views.blog, name='blog'),
-    path('profile/', views.profile, name='profile'),
-    path('validate-email/', views.validate_email, name='validate_email'),
-    path('profile/settings/', views.settings_view, name='settings'),
-    path('social/', include('social_django.urls', namespace='social')),  # Added for social authentication
-] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+    path('signup/', views.signup, name='signup'),
+    path('login/', auth.LoginView.as_view(authentication_form=SignInForm, redirect_authenticated_user=True), name='login'),
+    path('logout/', auth.LogoutView.as_view(), name='logout'),
+    path('interviews/', views.history, name='history'),
+    path('interviews/new/', views.setup, name='setup'),
+    path('interviews/<int:pk>/', views.room, name='room'),
+    path('interviews/<int:pk>/answers/<int:order>/', views.answer, name='answer'),
+    path('interviews/<int:pk>/answers/<int:order>/mark/', views.mark_again, name='mark_again'),
+    path('interviews/<int:pk>/finish/', views.finish, name='finish'),
+    path('interviews/<int:pk>/report/', views.report, name='report'),
+    path('interviews/<int:pk>/delete/', views.delete, name='delete'),
+]

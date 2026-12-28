@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% load static %}
+{% block title %}New interview | InterviewAI{% endblock %}
+{% block content %}
+<section class="sheet narrow">
+  <h1>New interview</h1>
+  <form method="post" enctype="multipart/form-data" data-busy="Preparing your questions">
+    {% csrf_token %}{% include '_fields.html' %}
+    <button class="button">Prepare my questions</button>
+  </form>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/busy.js' %}"></script>{% endblock %}

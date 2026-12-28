@@ -1,0 +1,32 @@
+{% extends 'base.html' %}{% load static %}
+{% block title %}{{ interview.role }} | InterviewAI{% endblock %}
+{% block body_class %}dark{% endblock %}
+{% block content %}
+<section class="room" id="room">
+  <p class="where"><span id="place"></span><span>{{ interview.role }}</span></p>
+  <h1 id="question" aria-live="polite"></h1>
+  <div class="tools"><button type="button" class="plain" id="speak">Read it to me</button></div>
+
+  <div id="recorder" hidden>
+    <canvas id="wave" width="640" height="90" aria-hidden="true"></canvas>
+    <p id="clock" class="clock">0:00</p>
+  </div>
+  <form id="typing" hidden>
+    <label for="text">Your answer</label>
+    <textarea id="text" rows="8" maxlength="6000"></textarea>
+  </form>
+
+  <div class="actions">
+    <button type="button" class="button" id="main">Start answering</button>
+    <button type="button" class="plain" id="redo" hidden>Record again</button>
+    <button type="button" class="plain" id="mode">Type instead</button>
+    <button type="button" class="plain" id="skip">Skip this one</button>
+  </div>
+  <p id="message" class="message" role="status"></p>
+  <ul id="retry" class="retry"></ul>
+</section>
+<form id="finish" method="post" action="{% url 'finish' interview.pk %}">{% csrf_token %}</form>
+<noscript><p class="problem">The interview room needs JavaScript.</p></noscript>
+{{ data|json_script:'data' }}
+{% endblock %}
+{% block scripts %}<script type="module" src="{% static 'js/room.js' %}"></script>{% endblock %}

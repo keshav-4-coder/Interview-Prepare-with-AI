@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}My interviews | InterviewAI{% endblock %}
+{% block content %}
+<section class="page">
+  <h1>My interviews</h1>
+  {% if not interviews %}
+    <p class="lead">Nothing yet. Three questions take about six minutes.</p>
+    <a class="button" href="{% url 'setup' %}">Start your first interview</a>
+  {% endif %}
+  {% if scored|length > 1 %}
+  <figure class="progress">
+    <figcaption>Your scores, oldest first</figcaption>
+    <ol>{% for i in scored %}<li><a href="{{ i.get_absolute_url }}" style="--score:{{ i.score }}"><span>{{ i.score }}</span><span class="sr-only"> for {{ i.role }}</span></a></li>{% endfor %}</ol>
+  </figure>
+  {% endif %}
+  <ul class="lines">
+    {% for i in interviews %}
+    <li>
+      <div><h2><a href="{{ i.get_absolute_url }}">{{ i.role }}</a></h2><p>{{ i.get_kind_display }}, {{ i.length }} questions, {{ i.created_at|date:'j F Y' }}</p></div>
+      <p class="result">{% if not i.finished_at %}Not finished{% elif i.score is None %}Not marked{% else %}{{ i.score }} out of 100{% endif %}</p>
+      <form method="post" action="{% url 'delete' i.pk %}" onsubmit="return confirm('Delete this interview and its notes?')">{% csrf_token %}<button class="plain">Delete</button></form>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends 'base.html' %}{% load static %}
+{% block title %}About | InterviewAI{% endblock %}
+{% block content %}
+<section class="page">
+  <h1>About InterviewAI</h1>
+  <p class="lead">Four of us built this in our first year at university, because practising in front of a mirror doesn’t tell you what to fix.</p>
+  <img class="photo" src="{% static 'images/team.jpg' %}" alt="The four team members standing side by side">
+  <dl class="plainlist">
+    <div><dt>Kishan Chaudhary and Anil Bohara</dt><dd>Backend</dd></div>
+    <div><dt>Keshav Thapa and Aashish Shrestha</dt><dd>Front end</dd></div>
+  </dl>
+  <h2>Good to know</h2>
+  <p>Google’s Gemini writes the questions and the notes. It’s useful for practice, and it can be wrong, so treat the marks as one opinion. Recordings are turned into text and then thrown away. Your CV is read once and never saved.</p>
+</section>
+{% endblock %}
