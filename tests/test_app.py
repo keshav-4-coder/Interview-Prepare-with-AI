@@ -46,6 +46,15 @@ class AccountTests(TestCase):
         self.assertRedirects(self.client.post('/signup/', data), '/interviews/new/')
         self.assertTrue(User.objects.filter(email='gita@example.com').exists())
 
+    def test_pressing_sign_up_twice_signs_in_once(self):
+        data = {'first_name': 'Gita', 'email': 'gita@example.com', 'password': 'river-stone-42'}
+        self.client_class().post('/signup/', data)
+        # The second press checks the email before the first one has saved it
+        with patch('mock.forms.SignUpForm.clean_email', lambda form: form.cleaned_data['email']), \
+                patch('mock.forms.SignUpForm.validate_unique'):
+            self.assertRedirects(self.client.post('/signup/', data), '/interviews/new/')
+        self.assertEqual(User.objects.count(), 1)
+
     def test_weak_password_and_repeated_email(self):
         User.objects.create_user('a@example.com', 'a@example.com', 'river-stone-42')
         reply = self.client.post('/signup/', {'first_name': 'A', 'email': 'A@example.com', 'password': '12345678'})
@@ -163,8 +172,10 @@ class InterviewerTests(Case):
     def test_uses_the_next_model_when_one_runs_out(self, client):
         generate = client().models.generate_content
         plan = SimpleNamespace(text=interviewer.Plan(questions=PLAN).model_dump_json())
-        generate.side_effect = [errors.ClientError(429, {}), plan]
-        self.assertEqual(len(interviewer.plan_questions(self.interview())), 3)
+        for problem in (errors.ServerError(503, {}), errors.ClientError(429, {})):
+            generate.reset_mock()
+            generate.side_effect = [problem, plan]
+            self.assertEqual(len(interviewer.plan_questions(self.interview())), 3)
         self.assertEqual([c.kwargs['model'] for c in generate.call_args_list], ['first', 'second'])
         generate.side_effect = errors.ClientError(429, {})
         with self.assertRaisesMessage(interviewer.InterviewerError, 'busy'):

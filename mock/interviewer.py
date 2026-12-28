@@ -46,7 +46,7 @@ def _ask(parts, schema):
         raise InterviewerError('The AI interviewer is not set up yet. The site owner needs to add an API key.')
     client = genai.Client(
         api_key=settings.GEMINI_API_KEY,
-        http_options=types.HttpOptions(timeout=60_000, retry_options=types.HttpRetryOptions(attempts=3)),
+        http_options=types.HttpOptions(timeout=60_000, retry_options=types.HttpRetryOptions(attempts=2)),
     )
     config = types.GenerateContentConfig(
         system_instruction=STYLE, response_mime_type='application/json', response_schema=schema,
@@ -59,6 +59,8 @@ def _ask(parts, schema):
             logger.error('Gemini refused the request: %s', error)
             if error.code != 429:
                 raise InterviewerError('The AI interviewer is not set up correctly. The site owner needs to check it.') from error
+        except errors.ServerError as error:  # Often one model is overloaded while another is free
+            logger.error('%s is unavailable: %s', model, error)
         except (errors.APIError, httpx2.HTTPError, ValidationError) as error:
             logger.error('Gemini gave no usable reply: %s', error)
             raise InterviewerError('The interviewer didn’t answer. Try again.') from error

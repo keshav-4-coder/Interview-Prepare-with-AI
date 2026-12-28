@@ -2,9 +2,9 @@ import secrets
 from datetime import timedelta
 
 from django.contrib import messages
-from django.contrib.auth import get_user_model, login
+from django.contrib.auth import authenticate, get_user_model, login
 from django.contrib.auth.decorators import login_required
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -65,7 +65,15 @@ def signup(request):
         return redirect('history')
     form = SignUpForm(request.POST or None)
     if form.is_valid():
-        user = form.save()
+        try:
+            with transaction.atomic():
+                user = form.save()
+        except IntegrityError:
+            # The button was pressed twice and the first press made the account, so sign in to that one
+            data = form.cleaned_data
+            user = authenticate(request, username=data['email'], password=data['password'])
+            if not user:
+                return redirect('login')
         if guest:
             guest.interviews.update(user=user)
             guest.delete()

@@ -1,9 +1,9 @@
-{% extends 'base.html' %}
+{% extends 'base.html' %}{% load static %}
 {% block title %}Create an account | InterviewAI{% endblock %}
 {% block content %}
 <section class="sheet narrow">
   <h1>Create your account</h1>
-  <form method="post">
+  <form method="post" data-busy="Creating your account">
     {% csrf_token %}{% include '_fields.html' %}
     <input type="hidden" name="next" value="{{ next }}">
     <button class="button">Create account</button>
@@ -12,3 +12,4 @@
   <p>Already have an account? <a href="{% url 'login' %}">Sign in</a></p>
 </section>
 {% endblock %}
+{% block scripts %}<script src="{% static 'js/busy.js' %}"></script>{% endblock %}
