@@ -13,7 +13,8 @@ def env_list(name):
     return [item.strip() for item in os.getenv(name, '').split(',') if item.strip()]
 
 
-DEBUG = os.getenv('DEBUG', 'False').lower() == 'true'
+# Render sets RENDER by itself. Debug pages show settings to strangers, so they stay off there whatever DEBUG says.
+DEBUG = os.getenv('DEBUG', 'False').lower() == 'true' and os.getenv('RENDER') != 'true'
 
 SECRET_KEY = os.getenv('SECRET_KEY')
 if not SECRET_KEY:

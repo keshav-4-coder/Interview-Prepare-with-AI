@@ -45,7 +45,13 @@ The tests never call the real AI service.
 
 ## Put it online
 
-`render.yaml` sets up the site and its database on Render. Create a Blueprint from this repository and add `GEMINI_API_KEY` when asked.
+Two free accounts are enough: [Neon](https://neon.com) for the database and [Render](https://render.com) for the site.
+
+1. In Neon, create a project and copy its connection string. It starts with `postgresql://`.
+2. In Render, create a Blueprint from this repository. It reads `render.yaml`.
+3. When asked, paste the connection string as `DATABASE_URL`, and add your `GEMINI_API_KEY`.
+
+Render has free databases too, but they are deleted after about a month.
 
 ## How it is organised
 
