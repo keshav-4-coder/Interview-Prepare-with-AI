@@ -2,6 +2,8 @@
 
 Practise a job interview out loud, then read the transcript with an interviewer's notes in the margin.
 
+**[Try it live](https://interviewai-l3pm.onrender.com)**: press “Try 3 questions”. You don't need an account. If nobody has visited for a while, it takes about a minute to wake up.
+
 ![Home page](docs/home.png)
 
 | The interview | The notes |
@@ -15,6 +17,7 @@ Practise a job interview out loud, then read the transcript with an interviewer'
 - Lets you speak or type. Speech is turned into text and the recording is thrown away
 - Marks each answer for relevance, real examples and clarity, with one thing to change
 - Keeps your past interviews and shows how your scores move
+- Has a practice mode with written questions and simple checks, which needs no AI key and no account
 
 ## Built with
 
@@ -58,6 +61,7 @@ Render has free databases too, but they are deleted after about a month.
 ```
 interview/            settings
 mock/interviewer.py   everything that talks to the AI
+mock/practice.py      practice mode: written questions and simple checks
 mock/models.py        interviews, answers and how scores are worked out
 mock/views.py         pages
 static/js/room.js     the interview room
@@ -70,6 +74,8 @@ templates/  tests/
 **The AI marks, the code adds up.** Gemini gives three marks from 1 to 5. The score out of 100 is worked out in `models.py`, so it always matches the marks on the page.
 
 **No invented scores.** If the AI can't be reached, the answer is saved without a score and can be marked later.
+
+**Practice mode never pretends to be the AI.** It ticks off five simple checks, such as length and whether you gave a result, and shows no score. Visitors who try it are deleted after a day.
 
 **No waiting between questions.** Answers are sent and marked while the next question is already on screen. If one doesn't get through, you can send it again.
 

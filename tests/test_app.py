@@ -1,11 +1,13 @@
 import json
+from datetime import timedelta
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
+from django.utils import timezone
 
-from mock import interviewer
+from mock import interviewer, practice
 from mock.models import Answer, Interview
 
 
@@ -61,6 +63,7 @@ class AccountTests(TestCase):
             self.assertEqual(self.client.get(path).status_code, 200)
 
 
+@override_settings(GEMINI_API_KEY='test')
 class SetupTests(Case):
     def test_creates_an_interview_with_its_questions(self):
         with patch('mock.views.interviewer.plan_questions', return_value=PLAN):
@@ -152,3 +155,90 @@ class InterviewerTests(Case):
             client().models.generate_content.return_value.text = text
             with self.assertRaises(interviewer.InterviewerError):
                 interviewer.plan_questions(self.interview())
+
+
+GOOD = (
+    'Our booking page let two people take the same seat. I logged every request for a day and found the check only ran in '
+    'the browser. I wrote a second check in PostgreSQL and asked a friend to try to break it. We ran 200 test bookings '
+    'without a clash. The team released it on Friday, and now I always check things on the server first.'
+)
+
+
+class PracticeTests(TestCase):
+    """Practice mode works without a key or an account, and never calls the AI."""
+
+    def setUp(self):
+        patcher = patch('mock.interviewer._ask', side_effect=AssertionError('practice mode called the AI'))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def start(self, client=None):
+        reply = (client or self.client).post('/try/')
+        interview = Interview.objects.latest('id')
+        self.assertRedirects(reply, f'/interviews/{interview.pk}/')
+        return interview
+
+    def say(self, interview, order, **data):
+        return self.client.post(f'/interviews/{interview.pk}/answers/{order}/', data)
+
+    def test_a_visitor_can_finish_one_without_an_account(self):
+        interview = self.start()
+        self.assertEqual(self.say(interview, 1, text=GOOD).status_code, 200)
+        self.assertEqual(self.say(interview, 2, text='It went ok.').status_code, 200)
+        self.say(interview, 3, skip=1)
+        page = self.client.post(f'/interviews/{interview.pk}/finish/', follow=True)
+        self.assertContains(page, 'Simple checks, not a person or an AI')
+        self.assertContains(page, 'Read an example answer')
+        self.assertNotContains(page, 'out of 100')
+        self.assertContains(self.client.get('/interviews/'), 'Practice interview')
+
+    def test_checks_tell_a_full_answer_from_a_thin_one(self):
+        full = practice.give_feedback(Answer(text=GOOD, question=practice.STORIES[0][0]))
+        thin = practice.give_feedback(Answer(text='It went ok.', question=practice.STORIES[0][0]))
+        self.assertTrue(all(ok for _, ok in full['checks']), full['checks'])
+        self.assertEqual([ok for _, ok in thin['checks']], [False, False, False, False, True])
+        self.assertIn('3 words', thin['improve'])
+
+    def test_own_examples_show_an_action_a_detail_and_a_result(self):
+        for question, _, example in practice.STORIES:
+            checks = dict(map(tuple, practice.give_feedback(Answer(text=example, question=question))['checks']))
+            self.assertTrue(checks['Sentences short enough to say aloud'], question)
+
+    def test_audio_is_not_accepted(self):
+        reply = self.say(self.start(), 1, audio=SimpleUploadedFile('a.wav', b'RIFF0000WAVE', 'audio/wav'))
+        self.assertEqual(reply.status_code, 400)
+
+    def test_next_practice_asks_something_else(self):
+        first, second = self.start(), self.start()
+        asked = [set(i.answers.values_list('question', flat=True)) for i in (first, second)]
+        self.assertFalse(asked[0] & asked[1])
+
+    def test_guests_are_separate_and_gone_after_a_day(self):
+        theirs = self.start(self.client_class())
+        self.start()
+        self.assertEqual(self.client.get(f'/interviews/{theirs.pk}/').status_code, 404)
+        User.objects.filter(pk=theirs.user_id).update(date_joined=timezone.now() - timedelta(days=2))
+        member = User.objects.create_user('guest-a@example.com', 'guest-a@example.com', 'river-stone-42')
+        User.objects.filter(pk=member.pk).update(date_joined=timezone.now() - timedelta(days=9))
+        self.start(self.client_class())
+        self.assertFalse(User.objects.filter(pk=theirs.user_id).exists())
+        self.assertTrue(User.objects.filter(pk=member.pk).exists())
+
+    def test_guests_cannot_use_the_ai_and_keep_their_practice_when_they_sign_up(self):
+        interview = self.start()
+        self.assertRedirects(self.client.get('/interviews/new/'), '/signup/')
+        data = {'first_name': 'Gita', 'email': 'gita@example.com', 'password': 'river-stone-42'}
+        self.client.post('/signup/', data)
+        interview.refresh_from_db()
+        self.assertEqual(interview.user.email, 'gita@example.com')
+        self.assertFalse(User.objects.filter(username__startswith='guest-').exists())
+        self.assertEqual(self.client.get(f'/interviews/{interview.pk}/').status_code, 200)
+
+    def test_starting_needs_a_button_press(self):
+        self.assertEqual(self.client.get('/try/').status_code, 405)
+
+    def test_front_page_says_when_the_ai_is_off(self):
+        with override_settings(GEMINI_API_KEY=''):
+            self.assertContains(self.client.get('/'), 'The AI interviewer is off right now')
+        with override_settings(GEMINI_API_KEY='test'):
+            self.assertNotContains(self.client.get('/'), 'off right now')

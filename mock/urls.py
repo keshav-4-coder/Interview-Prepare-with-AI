@@ -7,6 +7,7 @@ from .forms import SignInForm
 urlpatterns = [
     path('', views.landing, name='landing'),
     path('about/', views.about, name='about'),
+    path('try/', views.try_it, name='try_it'),
     path('signup/', views.signup, name='signup'),
     path('login/', auth.LoginView.as_view(authentication_form=SignInForm, redirect_authenticated_user=True), name='login'),
     path('logout/', auth.LogoutView.as_view(), name='logout'),

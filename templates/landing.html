@@ -3,8 +3,15 @@
 {% block content %}
 <section class="hero">
   <h1>Hear yourself before they do.</h1>
+  {% if ai_ready %}
   <p class="lead">Answer real interview questions out loud. Then read what you said, with an interviewer’s notes in the margin.</p>
-  <a class="button" href="{% url 'setup' %}">Start an interview</a>
+  <div class="choices"><a class="button" href="{% url 'setup' %}">Start an interview</a>{% include '_try.html' with style='ghost' %}</div>
+  <p class="note">Practice needs no account. It uses written questions and simple checks, not the AI.</p>
+  {% else %}
+  <p class="lead">Practise real interview questions, then read your answer with notes in the margin.</p>
+  <div class="choices">{% include '_try.html' %}</div>
+  <p class="note">No account needed. The AI interviewer is off right now, so practice uses written questions and simple checks.</p>
+  {% endif %}
 </section>
 
 <section class="sheet" aria-label="Example of a marked answer">
@@ -24,7 +31,7 @@
 </section>
 
 <section class="page">
-  <h2>What you get</h2>
+  <h2>{% if ai_ready %}What you get{% else %}What the AI interviewer adds when it’s on{% endif %}</h2>
   <dl class="plainlist">
     <div><dt>Questions for the job you want</dt><dd>Tell it the role, your level and the topics. Add your CV and it asks about that too.</dd></div>
     <div><dt>Speak or type</dt><dd>Record your answer on your phone or laptop. Typing works when you’re on the bus.</dd></div>

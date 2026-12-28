@@ -31,6 +31,7 @@ class Interview(models.Model):
     length = models.PositiveSmallIntegerField('Length', choices=Length, default=Length.NORMAL)
     created_at = models.DateTimeField(auto_now_add=True)
     finished_at = models.DateTimeField(null=True, blank=True)
+    practice = models.BooleanField(default=False, help_text='Written questions and plain checks, without the AI')
 
     class Meta:
         ordering = ['-created_at']
@@ -43,7 +44,9 @@ class Interview(models.Model):
 
     @property
     def score(self):
-        """The average of the marked answers. None until at least one is marked."""
+        """The average of the marked answers. None until at least one is marked, and always in practice mode."""
+        if self.practice:
+            return None
         scores = [a.score for a in self.answers.all() if a.score is not None]
         return round(sum(scores) / len(scores)) if scores else None
 
@@ -79,11 +82,11 @@ class Answer(models.Model):
         """Out of 100. The AI marks three things from 1 to 5, and the sum is done here so it always adds up."""
         if self.skipped:
             return 0
-        if not self.feedback:
+        if not self.feedback or 'checks' in self.feedback:
             return None
         marks = [self.feedback[name] for name in self.MARKS]
         return round((sum(marks) - len(marks)) / (4 * len(marks)) * 100)
 
     @property
     def marks(self):
-        return [(label, self.feedback[name]) for name, label in self.MARKS.items()] if self.feedback else []
+        return [(label, self.feedback[name]) for name, label in self.MARKS.items()] if self.score is not None and self.feedback else []

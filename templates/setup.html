@@ -3,10 +3,15 @@
 {% block content %}
 <section class="sheet narrow">
   <h1>New interview</h1>
+  {% if not ai_ready %}
+  <p>The AI interviewer is off right now. You can still practise with written questions and simple checks.</p>
+  {% include '_try.html' %}
+  {% else %}
   <form method="post" enctype="multipart/form-data" data-busy="Preparing your questions">
     {% csrf_token %}{% include '_fields.html' %}
     <button class="button">Prepare my questions</button>
   </form>
+  {% endif %}
 </section>
 {% endblock %}
 {% block scripts %}<script src="{% static 'js/busy.js' %}"></script>{% endblock %}

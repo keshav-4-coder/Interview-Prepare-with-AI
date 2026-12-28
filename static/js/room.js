@@ -1,12 +1,12 @@
 import { Recorder } from './recorder.js'
 
-const { questions } = JSON.parse(document.getElementById('data').textContent)
+const { questions, typing: typingOnly } = JSON.parse(document.getElementById('data').textContent)
 const $ = (id) => document.getElementById(id)
 const token = document.querySelector('[name=csrfmiddlewaretoken]').value
 const LIMIT = 240 // seconds
 
 let index = questions.findIndex((q) => !q.done)
-let typing = !navigator.mediaDevices || !window.MediaRecorder
+let typing = typingOnly || !navigator.mediaDevices || !window.MediaRecorder
 let recorder = null
 let sound = null
 let seconds = 0
@@ -33,7 +33,7 @@ function draw() {
   $('typing').hidden = !typing
   $('recorder').hidden = typing || (!recorder && !sound)
   $('redo').hidden = typing || !sound
-  $('mode').hidden = Boolean(recorder)
+  $('mode').hidden = typingOnly || Boolean(recorder)
   $('skip').hidden = Boolean(recorder)
   $('mode').textContent = typing ? 'Speak instead' : 'Type instead'
   $('main').textContent = typing || sound ? 'Send answer' : recorder ? 'Stop' : 'Start answering'

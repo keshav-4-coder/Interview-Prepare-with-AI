@@ -1,5 +1,8 @@
+import secrets
+from datetime import timedelta
+
 from django.contrib import messages
-from django.contrib.auth import login
+from django.contrib.auth import get_user_model, login
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import JsonResponse
@@ -9,13 +12,18 @@ from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from . import interviewer
+from . import interviewer, practice
+from .context import is_guest
 from .forms import InterviewForm, SignUpForm
 from .models import Answer, Interview
 
 AUDIO_LIMIT = 8 * 1024 * 1024  # Just over four minutes of 16 kHz speech
 TEXT_LIMIT = 6000
 DAILY_LIMIT = 20
+PRACTICE_LENGTH = 3
+GUEST_LIMIT = 500  # Guests at any one time. Each is deleted after a day
+
+User = get_user_model()
 
 
 def landing(request):
@@ -26,12 +34,42 @@ def about(request):
     return render(request, 'about.html')
 
 
+@require_POST
+def try_it(request):
+    """Start a practice interview. Visitors without an account become a guest for a day."""
+    if not request.user.is_authenticated:
+        guests = User.objects.filter(username__startswith='guest-').exclude(username__contains='@')
+        guests.filter(date_joined__lt=timezone.now() - timedelta(days=1)).delete()
+        if guests.count() >= GUEST_LIMIT:
+            messages.error(request, 'Too many people are trying it right now. Create an account instead.')
+            return redirect('signup')
+        guest = User.objects.create_user(f'guest-{secrets.token_hex(8)}', first_name='Guest')
+        login(request, guest, backend='django.contrib.auth.backends.ModelBackend')
+        request.session.set_expiry(timedelta(days=1))
+    elif request.user.interviews.filter(created_at__date=timezone.localdate()).count() >= DAILY_LIMIT:
+        messages.error(request, f'You’ve done {DAILY_LIMIT} interviews today. Come back tomorrow.')
+        return redirect('history')
+    past = Answer.objects.filter(interview__user=request.user).values_list('question', flat=True)
+    with transaction.atomic():
+        interview = Interview.objects.create(user=request.user, role='Practice interview', practice=True, length=PRACTICE_LENGTH)
+        Answer.objects.bulk_create(
+            Answer(interview=interview, order=i, question=question, looking_for=looking_for)
+            for i, (question, looking_for, _) in enumerate(practice.plan_questions(PRACTICE_LENGTH, set(past)), 1)
+        )
+    return redirect('room', interview.pk)
+
+
 def signup(request):
-    if request.user.is_authenticated:
+    guest = request.user if is_guest(request.user) else None
+    if request.user.is_authenticated and not guest:
         return redirect('history')
     form = SignUpForm(request.POST or None)
     if form.is_valid():
-        login(request, form.save(), backend='django.contrib.auth.backends.ModelBackend')
+        user = form.save()
+        if guest:
+            guest.interviews.update(user=user)
+            guest.delete()
+        login(request, user, backend='django.contrib.auth.backends.ModelBackend')
         target = request.POST.get('next', '')
         safe = url_has_allowed_host_and_scheme(target, {request.get_host()}, request.is_secure())
         return redirect(target if safe else 'setup')
@@ -40,6 +78,9 @@ def signup(request):
 
 @login_required
 def setup(request):
+    if is_guest(request.user):
+        messages.info(request, 'The AI interviewer needs an account. Your practice comes with you.')
+        return redirect('signup')
     form = InterviewForm(request.POST or None, request.FILES or None)
     if form.is_valid():
         interview = form.save(commit=False)
@@ -75,6 +116,7 @@ def room(request, pk):
             for a in interview.answers.all()
         ],
         'finish': reverse('finish', args=[pk]),
+        'typing': interview.practice,
     }
     return render(request, 'room.html', {'interview': interview, 'data': data})
 
@@ -91,7 +133,7 @@ def answer(request, pk, order):
             item.save(update_fields=['skipped'])
         return JsonResponse({'ok': True})
 
-    recording = request.FILES.get('audio')
+    recording = None if item.interview.practice else request.FILES.get('audio')
     text = request.POST.get('text', '').strip()[:TEXT_LIMIT]
     audio = None
     if recording:
@@ -106,6 +148,10 @@ def answer(request, pk, order):
     if text:
         item.text, item.spoken, item.feedback = text, False, None
     item.skipped = False
+    if item.interview.practice:
+        item.feedback = practice.give_feedback(item)
+        item.save()
+        return JsonResponse({'ok': True})
     item.save()
 
     try:

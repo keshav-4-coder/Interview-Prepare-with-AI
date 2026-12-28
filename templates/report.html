@@ -4,7 +4,7 @@
 <section class="report-head">
   <div>
     <h1>{{ interview.role }}</h1>
-    <p>{{ interview.get_kind_display }}{% if interview.company %}, {{ interview.company }}{% endif %}, {{ interview.finished_at|date:'j F Y' }}</p>
+    <p>{% if interview.practice %}Simple checks, not a person or an AI{% else %}{{ interview.get_kind_display }}{% endif %}{% if interview.company %}, {{ interview.company }}{% endif %}, {{ interview.finished_at|date:'j F Y' }}</p>
   </div>
   {% if interview.score is not None %}<p class="score"><strong>{{ interview.score }}</strong> out of 100</p>{% endif %}
 </section>
@@ -15,9 +15,13 @@
     <h2>{{ a.question }}</h2>
     <div class="marked">
       <div>
-        {% if a.skipped %}<p class="note">You skipped this one, so it counts as 0.</p>
+        {% if a.skipped %}<p class="note">You skipped this one{% if not interview.practice %}, so it counts as 0{% endif %}.</p>
         {% else %}<blockquote>{% if a.spoken %}“{{ a.text }}”{% else %}{{ a.text|linebreaksbr }}{% endif %}</blockquote>{% endif %}
-        {% if a.feedback %}
+        {% if a.feedback.checks %}
+        <ul class="checks">
+          {% for label, ok in a.feedback.checks %}<li class="{% if ok %}yes{% else %}no{% endif %}">{{ label }}<span class="sr-only">: {% if ok %}yes{% else %}not yet{% endif %}</span></li>{% endfor %}
+        </ul>
+        {% elif a.feedback %}
         <dl class="marks">
           {% for label, mark in a.marks %}
           <div><dt>{{ label }}</dt><dd><meter min="0" max="5" value="{{ mark }}">{{ mark }} out of 5</meter><span>{{ mark }}/5</span></dd></div>
@@ -29,7 +33,7 @@
         {% if a.feedback %}
           <h3>What worked</h3><p>{{ a.feedback.strength }}</p>
           <h3>Change this</h3><p>{{ a.feedback.improve }}</p>
-          <details><summary>Hear a stronger version</summary><p>{{ a.feedback.stronger }}</p></details>
+          {% if a.feedback.stronger %}<details><summary>{% if interview.practice %}Read an example answer{% else %}Hear a stronger version{% endif %}</summary><p>{{ a.feedback.stronger }}</p></details>{% endif %}
         {% elif a.skipped %}
           <h3>A strong answer covers</h3><p>{{ a.looking_for }}</p>
         {% else %}
@@ -42,7 +46,7 @@
   {% endfor %}
 </section>
 <section class="after no-print">
-  <a class="button" href="{% url 'setup' %}">Practise again</a>
+  {% if interview.practice %}{% include '_try.html' with label='Try 3 more' %}{% else %}<a class="button" href="{% url 'setup' %}">Practise again</a>{% endif %}
   <button type="button" class="button ghost" onclick="print()">Print or save as PDF</button>
 </section>
 {% endblock %}

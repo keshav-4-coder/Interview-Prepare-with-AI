@@ -1,0 +1,1 @@
+<form method="post" action="{% url 'try_it' %}">{% csrf_token %}<button class="button {{ style }}">{{ label|default:'Try 3 questions' }}</button></form>
