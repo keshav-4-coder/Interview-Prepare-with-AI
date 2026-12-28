@@ -1,11 +1,13 @@
 import json
 from datetime import timedelta
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.utils import timezone
+from google.genai import errors
 
 from mock import interviewer, practice
 from mock.models import Answer, Interview
@@ -155,6 +157,19 @@ class InterviewerTests(Case):
             client().models.generate_content.return_value.text = text
             with self.assertRaises(interviewer.InterviewerError):
                 interviewer.plan_questions(self.interview())
+
+    @override_settings(GEMINI_API_KEY='test', GEMINI_MODELS=['first', 'second'])
+    @patch('mock.interviewer.genai.Client')
+    def test_uses_the_next_model_when_one_runs_out(self, client):
+        generate = client().models.generate_content
+        plan = SimpleNamespace(text=interviewer.Plan(questions=PLAN).model_dump_json())
+        generate.side_effect = [errors.ClientError(429, {}), plan]
+        self.assertEqual(len(interviewer.plan_questions(self.interview())), 3)
+        self.assertEqual([c.kwargs['model'] for c in generate.call_args_list], ['first', 'second'])
+        generate.side_effect = errors.ClientError(429, {})
+        with self.assertRaisesMessage(interviewer.InterviewerError, 'busy'):
+            interviewer.plan_questions(self.interview())
+
 
 
 GOOD = (

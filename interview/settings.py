@@ -29,7 +29,8 @@ if render_host := os.getenv('RENDER_EXTERNAL_HOSTNAME'):
     CSRF_TRUSTED_ORIGINS.append(f'https://{render_host}')
 
 GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '')
-GEMINI_MODEL = os.getenv('GEMINI_MODEL') or 'gemini-3.8-flash'
+# The free plan counts each model separately, so the next one takes over when one runs out for the day
+GEMINI_MODELS = [m.strip() for m in (os.getenv('GEMINI_MODELS') or 'gemini-3.8-flash,gemini-3.1-flash-lite').split(',')]
 
 INSTALLED_APPS = [
     'django.contrib.admin',

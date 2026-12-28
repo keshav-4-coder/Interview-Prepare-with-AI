@@ -48,25 +48,21 @@ def _ask(parts, schema):
         api_key=settings.GEMINI_API_KEY,
         http_options=types.HttpOptions(timeout=60_000, retry_options=types.HttpRetryOptions(attempts=3)),
     )
-    try:
-        reply = client.models.generate_content(
-            model=settings.GEMINI_MODEL,
-            contents=parts,
-            config=types.GenerateContentConfig(
-                system_instruction=STYLE,
-                response_mime_type='application/json',
-                response_schema=schema,
-            ),
-        )
-        return schema.model_validate_json(reply.text or '')
-    except errors.ClientError as error:
-        logger.error('Gemini refused the request: %s', error)
-        if error.code == 429:
-            raise InterviewerError('The interviewer is busy. Wait a minute, then try again.') from error
-        raise InterviewerError('The AI interviewer is not set up correctly. The site owner needs to check it.') from error
-    except (errors.APIError, httpx2.HTTPError, ValidationError) as error:
-        logger.error('Gemini gave no usable reply: %s', error)
-        raise InterviewerError('The interviewer didn’t answer. Try again.') from error
+    config = types.GenerateContentConfig(
+        system_instruction=STYLE, response_mime_type='application/json', response_schema=schema,
+    )
+    for model in settings.GEMINI_MODELS:
+        try:
+            reply = client.models.generate_content(model=model, contents=parts, config=config)
+            return schema.model_validate_json(reply.text or '')
+        except errors.ClientError as error:
+            logger.error('Gemini refused the request: %s', error)
+            if error.code != 429:
+                raise InterviewerError('The AI interviewer is not set up correctly. The site owner needs to check it.') from error
+        except (errors.APIError, httpx2.HTTPError, ValidationError) as error:
+            logger.error('Gemini gave no usable reply: %s', error)
+            raise InterviewerError('The interviewer didn’t answer. Try again.') from error
+    raise InterviewerError('The interviewer is busy. Wait a minute, then try again.')
 
 
 def plan_questions(interview, avoid=(), cv=None):
